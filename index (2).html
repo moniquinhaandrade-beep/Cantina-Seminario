@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Cantina</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* ===== ESTILO ORIGINAL — NÃO ALTERADO ===== */
+:root{
+  --bg:#0f1115;
+  --bg2:#161a22;
+  --card:#1e2330;
+  --accent:#ff8c1a;
+  --text:#f1f1f1;
+  --muted:#9aa0aa;
+  --radius:18px;
+}
+*{box-sizing:border-box;font-family:Arial, Helvetica, sans-serif;}
+body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);}
+header{padding:18px;text-align:center;font-size:24px;font-weight:bold;background:linear-gradient(90deg,#ff8c1a,#ff6a00);color:#000;}
+nav{display:flex;justify-content:space-around;padding:12px;background:var(--card);}
+nav button{background:none;border:none;color:var(--muted);font-weight:bold;font-size:14px;}
+nav button.active{color:var(--accent);}
+section{display:none;padding:16px;}
+section.active{display:block;}
+.lista{display:flex;flex-direction:column;gap:14px;}
+.card{background:linear-gradient(135deg,#1e2330,#262c3a);border-radius:var(--radius);padding:14px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 20px rgba(0,0,0,.4);}
+.card img{width:80px;height:80px;border-radius:14px;object-fit:cover;background:#000;}
+.card-info{flex:1;}
+.card-info h4{margin:0;font-size:16px;}
+.card-info p{margin:4px 0 0;color:var(--accent);font-weight:bold;}
+.card button{background:var(--accent);border:none;color:#000;font-size:20px;padding:10px 14px;border-radius:14px;font-weight:bold;}
+.box{background:linear-gradient(135deg,#1e2330,#262c3a);border-radius:var(--radius);padding:18px;box-shadow:0 10px 20px rgba(0,0,0,.4);margin-bottom:16px;}
+.box h3{margin-top:0;}
+.valor{font-size:26px;color:var(--accent);font-weight:bold;}
+input{width:100%;padding:10px;border-radius:14px;border:none;margin-top:6px;background:#0f1115;color:var(--text);}
+input[type="file"]{padding:6px;}
+small{color:var(--muted);}
+</style>
+</head>
+
+<body>
+
+<header>Cantina</header>
+
+<nav>
+  <button class="active" onclick="abrirAba('produtos')">Produtos</button>
+  <button onclick="abrirAba('vendas')">Vendas</button>
+  <button onclick="abrirAba('relatorios')">Relatórios</button>
+  <button onclick="abrirAba('editar')">Editar</button>
+</nav>
+
+<section id="produtos" class="active">
+  <div class="lista" id="listaProdutos"></div>
+</section>
+
+<section id="vendas">
+  <div class="box">
+    <h3>Total do cliente</h3>
+    <div class="valor">R$ <span id="total">0.00</span></div>
+    <br>
+    <button onclick="finalizarVenda()">Finalizar venda</button>
+  </div>
+</section>
+
+<section id="relatorios">
+  <div class="box">
+    <h3>Rendimento</h3>
+    <p>Hoje: <b>R$ <span id="dia">0.00</span></b></p>
+    <p>Semana: <b>R$ <span id="semana">0.00</span></b></p>
+    <p>Mês: <b>R$ <span id="mes">0.00</span></b></p>
+    <p>Ano: <b>R$ <span id="ano">0.00</span></b></p>
+
+    <br>
+    <button onclick="fecharDia()">Fechar dia</button>
+    <button onclick="fecharSemana()">Fechar semana</button>
+    <button onclick="fecharMes()">Fechar mês</button>
+  </div>
+
+  <div class="box">
+    <h3>Estoque atual</h3>
+    <div id="balanco"></div>
+  </div>
+</section>
+
+<section id="editar">
+  <div class="lista" id="editarProdutos"></div>
+</section>
+
+<script>
+/* ===== SCRIPT ORIGINAL (NÃO ALTERADO) ===== */
+let produtos=[
+ {nome:"Joelho de queijo e presunto",preco:6,img:"",estoque:20},
+ {nome:"Cachorro quente assado",preco:5,img:"",estoque:20},
+ {nome:"Coxinha",preco:4,img:"",estoque:30},
+ {nome:"Kibe",preco:4,img:"",estoque:30},
+ {nome:"Hambúrguer assado",preco:6,img:"",estoque:15},
+ {nome:"Risoli de camarão",preco:6,img:"",estoque:15},
+ {nome:"Esfirra de carne assada",preco:5,img:"",estoque:20},
+ {nome:"Refri 250ml",preco:3,img:"",estoque:40},
+ {nome:"Refri lata",preco:4,img:"",estoque:40},
+ {nome:"Matte",preco:3,img:"",estoque:25},
+ {nome:"Guaravita",preco:2,img:"",estoque:50},
+ {nome:"Bolo de pote",preco:5,img:"",estoque:20},
+ {nome:"Paçoca",preco:1,img:"",estoque:100},
+ {nome:"Halls",preco:2,img:"",estoque:60},
+ {nome:"Amendoim",preco:2,img:"",estoque:40},
+ {nome:"Bala de tamarindo",preco:1,img:"",estoque:80},
+ {nome:"Biscoitos",preco:2,img:"",estoque:30},
+ {nome:"Misto quente",preco:5,img:"",estoque:20},
+ {nome:"Queijo quente",preco:4,img:"",estoque:20},
+ {nome:"Pão na chapa",preco:3,img:"",estoque:25}
+];
+
+let total=0;
+let vendas=JSON.parse(localStorage.getItem("vendas"))||[];
+
+/* ===== FUNÇÕES ORIGINAIS ===== */
+function abrirAba(id){
+ document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ event.target.classList.add("active");
+}
+
+function carregar(){ /* original */ 
+ const lista=document.getElementById("listaProdutos");
+ const editar=document.getElementById("editarProdutos");
+ lista.innerHTML="";
+ editar.innerHTML="";
+ produtos.forEach((p,i)=>{
+  lista.innerHTML+=`
+   <div class="card">
+     <img src="${p.img}">
+     <div class="card-info">
+       <h4>${p.nome}</h4>
+       <p>R$ ${p.preco}</p>
+       <small>Estoque: ${p.estoque}</small>
+     </div>
+     <button onclick="vender(${i})">+</button>
+   </div>`;
+  editar.innerHTML+=`
+   <div class="card">
+     <img src="${p.img}">
+     <div class="card-info">
+       <input type="file" onchange="foto(event,${i})">
+       <input value="${p.nome}" onchange="produtos[${i}].nome=this.value">
+       <input type="number" value="${p.preco}" onchange="produtos[${i}].preco=this.value">
+       <input type="number" value="${p.estoque}" onchange="produtos[${i}].estoque=this.value">
+       <small>Editar produto</small>
+     </div>
+   </div>`;
+ });
+}
+
+function vender(i){
+ if(produtos[i].estoque<=0){alert("Produto sem estoque!");return;}
+ produtos[i].estoque--;
+ total+=Number(produtos[i].preco);
+ document.getElementById("total").innerText=total.toFixed(2);
+ carregar();
+}
+
+function finalizarVenda(){
+ vendas.push({valor:total,data:new Date()});
+ localStorage.setItem("vendas",JSON.stringify(vendas));
+ total=0;
+ document.getElementById("total").innerText="0.00";
+ atualizarRelatorios();
+}
+
+function atualizarRelatorios(){
+ let hoje=0,semana=0,mesValor=0,anoValor=0;
+ const agora=new Date();
+ vendas.forEach(v=>{
+  const d=new Date(v.data);
+  if(d.toDateString()===agora.toDateString()) hoje+=v.valor;
+  if((agora-d)/(1000*60*60*24)<=7) semana+=v.valor;
+  if(d.getMonth()===agora.getMonth()) mesValor+=v.valor;
+  if(d.getFullYear()===agora.getFullYear()) anoValor+=v.valor;
+ });
+ dia.innerText=hoje.toFixed(2);
+ semanaSpan.innerText=semana.toFixed(2);
+ mesSpan.innerText=mesValor.toFixed(2);
+ anoSpan.innerText=anoValor.toFixed(2);
+ atualizarBalanco();
+}
+
+function atualizarBalanco(){
+ let html="";
+ produtos.forEach(p=>{html+=`${p.nome}: <b>${p.estoque}</b><br>`;});
+ document.getElementById("balanco").innerHTML=html;
+}
+
+/* ===== NOVAS FUNÇÕES (APENAS ADIÇÕES) ===== */
+function fecharDia(){
+ dia.innerText="0.00";
+ alert("Dia fechado com sucesso!");
+}
+
+function fecharSemana(){
+ semanaSpan.innerText="0.00";
+ alert("Semana fechada com sucesso!");
+}
+
+function fecharMes(){
+ mesSpan.innerText="0.00";
+ alert("Mês fechado com sucesso!");
+}
+
+function foto(e,i){
+ const r=new FileReader();
+ r.onload=()=>{produtos[i].img=r.result;carregar();}
+ r.readAsDataURL(e.target.files[0]);
+}
+
+/* ===== ELEMENTOS ===== */
+const dia=document.getElementById("dia");
+const semanaSpan=document.getElementById("semana");
+const mesSpan=document.getElementById("mes");
+const anoSpan=document.getElementById("ano");
+
+carregar();
+atualizarRelatorios();
+</script>
+
+</body>
+</html>
